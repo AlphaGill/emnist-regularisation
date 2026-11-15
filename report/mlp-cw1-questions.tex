@@ -76,3 +76,61 @@ A single configuration was selected for evaluation on the test set: the one with
 }
 }
 
+\newcommand{\questionFive} {
+\subsection{Additional regularisation: data augmentation}
+\label{sec:augment}
+\begin{table}[t]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{l|cccc}
+    \toprule
+        Configuration & Val.\ acc.\ (\%) & Train CE & Val.\ CE & Gap \\
+    \midrule
+        Baseline (Table~\ref{tab:hp_search}) & 84.0 & 0.242 & 0.530 & 0.288 \\
+        Selected (Q4) & 86.2 & 0.301 & 0.410 & 0.109 \\
+        Augmentation & 86.3 & 0.369 & 0.398 & 0.028 \\
+    \bottomrule
+    \end{tabular}
+    \caption{Epoch-100 results of the data augmentation run (rotation $\pm10^\circ$, shift $\pm2$ pixels, no other regularisation), the configuration selected in Section~\ref{sec:combo_results} (dropout $q=0.97$ + L2 $\lambda_2=5\times10^{-4}$) and the supplied baseline. Seed 111020 and the Table~\ref{tab:hp_search} settings. Training and validation CE are measured on the original, undistorted images against the original labels, excluding penalties; gap = validation CE $-$ training CE.}
+    \label{tab:augment}
+\end{table}
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/q5_augmentation_examples.pdf}
+    \caption{Eight validation images (top) and one random distortion of each (bottom), drawn with the transformation used in training (rotation uniform in $\pm10^\circ$, shift uniform in $\pm2$ pixels per axis).}
+    \label{fig:augment_examples}
+\end{figure}
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/q5_learning_curves.pdf}
+    \caption{Training (solid) and validation (dashed) cross-entropy (left) and accuracy (right) per epoch for the data augmentation run and the configuration selected in Section~\ref{sec:combo_results}. Training values are measured on the full, undistorted training set at the end of each epoch in evaluation mode. Cross-entropy uses the original labels and excludes weight penalties.}
+    \label{fig:augment_curves}
+\end{figure*}
+\youranswer{
+Data augmentation enlarges the training set with transformed copies of the training images that keep their labels (\citealt{simard2003best}; Sec.~7.4 in \citealt{Goodfellow-et-al-2016}). Simard et al.\ distort each image with an affine or elastic displacement field, compute every new pixel by bilinear interpolation from the original image, and give locations outside the image the background value (their Sec.~2). On MNIST, a two-layer MLP with 800 hidden units trained with cross-entropy has 1.6\% test error without distortions, 1.1\% with affine distortions and 0.7\% with elastic distortions (their Table~1). The methods in Sections~\ref{sec:individual}--\ref{sec:combo_results} constrain the parameters (L1, L2) or the activations (dropout), or soften the targets (label smoothing). Augmentation instead changes the inputs: the network must give the same label to every distorted version of an image, which builds in the prior that a handwritten character keeps its class under small rotations and shifts.
+
+This prior is not built into our network. Simard et al.\ point out that a fully connected network gives the same results if all input pixels are permuted, so it ignores which pixels are neighbours (their Sec.~3.1). A stroke shifted by one pixel therefore activates different first-layer weights, and the unregularised network can fit the exact pixel positions of each of the 100{,}000 training images, which is what produces the baseline's gap of 0.288 in Table~\ref{tab:hp_search}. Drawing a new distortion of every image at every epoch means that no exact input is repeated, so the network is expected to fit shapes rather than pixel positions.
+
+The approach has two hyperparameters, the maximum rotation angle and the maximum shift. Each training image gets an angle drawn uniformly from $[-10^\circ,10^\circ]$ and a shift drawn uniformly from $[-2,2]$ pixels on each axis. The shift range follows from the data: only 0.23\% of training images have any pixel with intensity above 0.5 in the outer 2-pixel border, so shifts of up to 2 pixels keep the character inside the $28\times28$ frame. The angle is a conservative choice: it is far below the rotations that turn one class into another (90$^\circ$ turns N into a Z-like shape, 180$^\circ$ turns 6 into 9), and Figure~\ref{fig:augment_examples} shows that the distorted characters remain recognisable. Simard et al.\ do not give their affine ranges, and only one run was allowed, so these values were fixed before the run and not tuned. Scaling and elastic distortions were left out to keep a single, simple transformation.
+
+The function \texttt{random\_affine} builds one $2\times3$ rotation-and-shift matrix per image and applies it with \texttt{torch.nn.functional.}\allowbreak\texttt{affine\_grid} and \texttt{grid\_sample} (bilinear interpolation, zero padding), as in Simard et al. It is passed to \texttt{train\_model} as a new \texttt{input\_transform} argument, which distorts each training mini-batch before the forward pass. \texttt{evaluate} never applies it, so validation images are undistorted and training error follows the same convention as Tables~\ref{tab:hp_search} and~\ref{tab:combo}: CE on the full, undistorted training set in evaluation mode. With zero angle and shift the function returns the input images (checked in the notebook). The run uses the unregularised three-hidden-layer baseline, without dropout or penalties, with all common settings unchanged, so no departures were needed. Following the specification, the test set was not used for this run.
+
+Table~\ref{tab:augment} shows 86.3\% validation accuracy, training CE 0.369, validation CE 0.398 and gap 0.028. Against the baseline, accuracy rises by 2.3 points and the gap falls from 0.288 to 0.028, through both higher training CE (0.242 to 0.369) and lower validation CE (0.530 to 0.398). Figure~\ref{fig:augment_curves} shows that the gap stays below 0.05 throughout training (0.007 at epoch 20, 0.015 at epoch 50), whereas for the selected configuration it passes 0.05 at epoch 21 and reaches 0.109. Between epochs 20 and 100 the augmentation gap grows by 0.021, against 0.060 for the selected configuration, so overfitting within 100 epochs is small.
+
+Against the configuration selected in Section~\ref{sec:combo_results} (dropout $q=0.97$ + L2 $\lambda_2=5\times10^{-4}$), augmentation reaches 0.1 points higher validation accuracy (86.3\% against 86.2\%, 17 of 15{,}800 validation images) and lower validation CE (0.398 against 0.410, the lowest of any run in this report). Its training CE is higher (0.369 against 0.301), so its smaller gap comes from both higher training CE and lower validation CE. Three differences in settings limit this comparison. First, the augmentation run uses no dropout or L2, so it compares one untuned method with a tuned combination of two, not augmentation with dropout. Second, the selected configuration is the best of 25 on this validation set, so its validation accuracy is biased upwards (its test accuracy is 85.0\%), whereas the augmentation setting was fixed before its single run. Third, for the augmentation run the undistorted training images are not the exact inputs it was trained on, so its training CE measures fit to the clean images rather than to the training inputs. The 0.1-point difference is within the range that Section~\ref{sec:individual} treats as only indicative.
+
+In this task augmentation reduced overfitting while lowering validation CE, and it needs no change to the network or to inference: the invariance is stored in the parameters, so prediction is unchanged \citep[Sec.~2]{simard2003best}. Its limitations are that it requires knowing which transformations keep the label (a horizontal flip, for example, turns b into d), it adds an interpolation step to every training batch, and it learns more slowly: validation accuracy at epoch 50 is 84.9\% against 85.1\% for the selected configuration, and validation CE fell by 0.011 over the last 10 epochs against 0.004, so epoch-100 results understate where augmentation would converge. With one seed and one setting, this run cannot show whether the gain over the selected configuration is reliable, how sensitive it is to the two ranges, or whether augmentation adds to dropout and L2 when combined.
+}
+}
+
+\newcommand{\questionSix} {
+\youranswer{
+The main conclusion is that a smaller generalisation gap is not by itself evidence of better generalisation. Across Tables~\ref{tab:hp_search}--\ref{tab:augment} the gap fell in three ways. In the first, training CE rose while validation CE stayed above the baseline's (every L1 setting, L2 at $5\times10^{-3}$ or above, dropout with $q=0.6$), and accuracy fell, to 2.2\% at the extreme. In the second, label smoothing changed what the training loss rewards, so its CE on the original labels cannot approach zero. In the third, validation CE fell below the baseline's. Every run that improved accuracy by more than 1.5 points over the baseline is in this group, for example dropout $q=0.97$ (85.6\%), dropout $q=0.97$ + L2 $5\times10^{-4}$ (86.2\%) and augmentation (86.3\%). Separating the three required reporting both CEs, not only the gap.
+
+The second conclusion is that, for this network and training budget, only mild regularisation helped. Srivastava et al.\ find test error flat for retention probabilities between 0.4 and 0.8 with 2048 units per layer, and show that small retention probabilities underfit because training error is also high \citep[Sec.~7.3]{srivastava2014dropout}. With 128 units, our results move this range up: $q=0.6$ keeps about 77 units per layer on average and already underfits (training CE 0.487 against 0.242), and the best value tested is $q=0.97$. Srivastava et al.\ also report that dropout combined with L2 beats L2 alone on MNIST (1.25\% against 1.62\% test error with a 784-1024-1024-2048-10 network; their Table~9). We found that dropout plus L2 beat both single methods only at $q=0.97$ with $\lambda_2\le10^{-3}$, and did not improve on dropout alone at $q\le0.85$. One explanation, which our design cannot test directly, is that in a small network both methods reduce the same limited capacity. The L1 term of the na\"ive elastic net changed accuracy by at most 0.3 points either way. This is consistent with Zou and Hastie's motivation, which is variable selection among correlated predictors when predictors outnumber observations \citep{zou2005regularization}, whereas here 100{,}000 training images far exceed the 784 inputs. Augmentation, which adds knowledge about the input rather than constraining the network, gave the lowest validation CE with one untuned setting, in line with Simard et al.'s view that enlarging the training set is the most important practice \citep{simard2003best}. All of these results come from one seed, and differences below about 0.5 points (86.3, 86.2 and 85.9\%) are not resolved.
+
+For future work we propose the research question: \emph{do input-level regularisation (augmentation) and network-level regularisation (dropout, weight penalties) act as substitutes or as complements, and does this depend on network capacity?} Regularisers are commonly stacked and tuned one at a time. Our dropout and L2 results suggest that in a small network one can reduce the benefit of another, which would make independent tuning wasteful, while Srivastava et al.'s larger network gained from the combination. A factorial experiment would test this: augmentation strength (none, $\pm5^\circ$/1 pixel, $\pm10^\circ$/2 pixels, $\pm15^\circ$/3 pixels) crossed with $q\in\{1.0,0.97,0.85\}$, at widths 128 and 512, with three seeds each, trained until validation CE stops improving rather than for a fixed 100 epochs, since our best runs were still improving at epoch 100. Comparing the gain of each combination with the sum of the single-method gains, with seed variation as the error bar, would show whether the methods interact, and whether the interaction changes with width.
+}
+}
+
