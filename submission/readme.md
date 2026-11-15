@@ -45,7 +45,7 @@ Each training `.npz` contains:
 | `t4_dropout0.97_l2_0.001.npz` | Table 4 | Dropout + L2 | q = 0.97, λ2 = 1e-3 |
 | `t4_dropout0.97_l2_0.005.npz` | Table 4 | Dropout + L2 | q = 0.97, λ2 = 5e-3 |
 | `t4_dropout0.97_en_l1_2e-05_l2_0.0005.npz` | Table 4 | Dropout + naïve elastic net | q = 0.97, λ1 = 2e-5, λ2 = 5e-4 |
-| `q5_augment_rot10_shift2.npz` | Table 5, Q5 | Data augmentation (random affine) on the unregularised baseline | rotation uniform in ±10°, shift uniform in ±2 px per axis, bilinear, zero padding |
+| `q5_augment_rot10_shift2.npz` | Table 5, Q5 | Data augmentation (random affine) on the unregularised baseline | rotation uniform in ±10°, sampling offset uniform in ±2 px per axis, bilinear, zero padding |
 
 This makes 5 runs for Table 3, 10 for Table 4 and 1 for Question 5. The other Table 3 rows
 (baseline, the other dropout/L1/L2 values) were supplied with the coursework and were not rerun.
@@ -58,5 +58,6 @@ Model weights (`*_weights.pt`) were saved locally for this evaluation and are no
 
 Put the `.npz` files in `notebooks/cw2_results/` next to the notebook's folder structure
 (`data/`, `notebooks/`). `run_experiment` then loads each completed run instead of retraining it.
-Delete a file to retrain that run from seed 111020. Task 1 cells (supplied results) only run when
-`RUN_TASK1 = True`.
+Delete a file to retrain that run from seed 111020. The Q4 test cell reloads `q4_test_result.npz`
+instead of touching the test set again, so no weight files are needed. Task 1 cells (supplied
+results) only run when `RUN_TASK1 = True`.
