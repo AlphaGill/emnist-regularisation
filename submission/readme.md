@@ -56,8 +56,24 @@ Model weights (`*_weights.pt`) were saved locally for this evaluation and are no
 
 ## Re-running
 
-Put the `.npz` files in `notebooks/cw2_results/` next to the notebook's folder structure
-(`data/`, `notebooks/`). `run_experiment` then loads each completed run instead of retraining it.
-Delete a file to retrain that run from seed 111020. The Q4 test cell reloads `q4_test_result.npz`
-instead of touching the test set again, so no weight files are needed. Task 1 cells (supplied
-results) only run when `RUN_TASK1 = True`.
+The notebook finds its files relative to its own folder (`DATA_DIR = ../data`, as in the supplied
+notebook), so place the submitted files in the course repository layout and run the notebook from
+inside `notebooks/`:
+
+```
+<repo>/
+├── data/
+│   ├── emnist-train.npz     # course data, not submitted
+│   └── emnist-valid.npz
+└── notebooks/
+    ├── Coursework_1.ipynb
+    └── cw2_results/
+        └── *.npz            # all 17 submitted .npz files
+```
+
+`run_experiment` then loads each completed run instead of retraining it; delete a file to retrain
+that run from seed 111020. The training and validation images are still read when nothing is
+retrained (pixel-correlation statistic, Q5 example figure). The Q4 test cell reloads
+`q4_test_result.npz` instead of using the test set again, so neither `emnist-test.npz` nor any weight
+file is needed. `cw2_figures/` is created automatically. Task 1 cells (supplied results) only run
+when `RUN_TASK1 = True`.
