@@ -87,12 +87,12 @@ A single configuration was selected for evaluation on the test set: the one with
     \toprule
         Configuration & Val.\ acc.\ (\%) & Train CE & Val.\ CE & Gap \\
     \midrule
-        Baseline (Table~\ref{tab:hp_search}) & 84.0 & 0.242 & 0.530 & 0.288 \\
-        Selected (Q4) & 86.2 & 0.301 & 0.410 & 0.109 \\
+        Baseline & 84.0 & 0.242 & 0.530 & 0.288 \\
+        Dropout + L2 & 86.2 & 0.301 & 0.410 & 0.109 \\
         Augmentation & 86.3 & 0.369 & 0.398 & 0.029 \\
     \bottomrule
     \end{tabular}
-    \caption{Epoch-100 results of the data augmentation run (rotation $\pm10^\circ$, offset $\pm2$ pixels, no other regularisation), the configuration selected in Section~\ref{sec:combo_results} (dropout $q=0.97$ + L2 $\lambda_2=5\times10^{-4}$) and the supplied baseline. Seed 111020 and the Table~\ref{tab:hp_search} settings. Training and validation CE are measured on the original, undistorted images against the original labels, excluding penalties; gap = validation CE $-$ training CE, computed from the rounded values as in Section~\ref{sec:individual}.}
+    \caption{Epoch-100 results of the data augmentation run (rotation $\pm10^\circ$, offset $\pm2$ pixels, no other regularisation), the dropout + L2 configuration selected in Section~\ref{sec:combo_results} ($q=0.97$, $\lambda_2=5\times10^{-4}$) and the supplied unregularised baseline. Seed 111020 and the Table~\ref{tab:hp_search} settings. Training and validation CE are measured on the original, undistorted images against the original labels, excluding penalties; gap = validation CE $-$ training CE, computed from the rounded values as in Section~\ref{sec:individual}.}
     \label{tab:augment}
 \end{table}
 \begin{figure}[t]
