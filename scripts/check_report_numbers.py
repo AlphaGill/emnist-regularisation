@@ -43,6 +43,26 @@ for label, filename in RUNS.items():
     print(f'{"OK  " if found else "MISS"} {label:<32} acc={expected[0]}  train CE={expected[1]}  '
           f'val CE={expected[2]}  gap={valid_ce - train_ce:.3f}')
 
+# Table 4 "Additive est." column: baseline + (dropout alone - baseline) + (L2 alone - baseline),
+# using the rounded Table 3 accuracies (supplied rows, plus the q=0.7 and L2 1e-3 runs trained here).
+def rounded_acc(filename):
+    return round(100 * float(np.load(RESULTS / filename)['stats'][-1, 3]), 1)
+
+BASELINE = 84.0
+DROPOUT_ALONE = {0.7: rounded_acc('t3_dropout_keep0.7.npz'), 0.85: 85.2, 0.97: 85.6}
+L2_ALONE = {'0.0005': 84.6, '0.001': rounded_acc('t3_l2_1e-3.npz'), '0.005': 81.7}
+for q, dropout_acc in DROPOUT_ALONE.items():
+    for l2, l2_acc in L2_ALONE.items():
+        filename = f't4_dropout{q}_l2_{l2}.npz'
+        train_ce, valid_ce, _, valid_acc = np.load(RESULTS / filename)['stats'][-1]
+        estimate = BASELINE + (dropout_acc - BASELINE) + (l2_acc - BASELINE)
+        expected = [f'{100 * valid_acc:.1f}', f'{train_ce:.3f}', f'{valid_ce:.3f}', f'{estimate:.1f}']
+        pattern = r'\D' + r'\D+'.join(re.escape(value) for value in expected) + r'(\D|$)'
+        found = any(re.search(pattern, row) for row in rows)
+        all_ok &= found
+        print(f'{"OK  " if found else "MISS"} Table 4 additive est. q={q}, l2={l2}: '
+              f'est={expected[3]}  observed={expected[0]}  shortfall={estimate - 100 * valid_acc:.1f}')
+
 test = np.load(RESULTS / 'q4_test_result.npz')
 print(f'Q4 test evaluation of {test["model"]}: acc={100 * float(test["test_acc"]):.2f}%  '
       f'CE={float(test["test_ce"]):.3f}')
