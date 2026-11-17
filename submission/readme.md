@@ -19,12 +19,11 @@ every file is in `Coursework_1.ipynb` (section "Task 2: regularisation experimen
 
 ## File contents
 
-Each training `.npz` contains:
-- `stats`: array of shape (101, 4). Row 0 is the untrained model and row *e* is epoch *e*. The columns are
-  training CE, validation CE, training accuracy and validation accuracy.
-- `gradients`: mean absolute gradient per parameter tensor for the first batch of each epoch.
-- `parameter_names`
-- `config`: JSON string with the settings and hyperparameters of the run.
+Each training `.npz` contains `stats`, an array of shape (101, 4): row 0 is the untrained model and
+row *e* is epoch *e*, so the reported epoch-100 values are row 100. The columns are training CE,
+validation CE, training accuracy and validation accuracy. The files also store the run's settings
+(`config`, a JSON string) and per-epoch gradient statistics (`gradients`, `parameter_names`), which
+are not used in the report.
 
 ## Runs
 
