@@ -55,8 +55,7 @@ Model weights (`*_weights.pt`) were saved locally for this evaluation and are no
 
 ## Re-running
 
-Run with the course's `mlp` conda environment (Python 3.12.16, PyTorch 2.15.0, NumPy 2.3.4,
-Matplotlib 3.11.1).
+Tested with Python 3.12.16, PyTorch 2.15.0, NumPy 2.3.4 and Matplotlib 3.11.1.
 
 The notebook finds its files relative to its own folder (`DATA_DIR = ../data`, as in the supplied
 notebook), so place the submitted files in the course repository layout and run the notebook from
